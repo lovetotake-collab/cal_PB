@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>복기용 매매 계산기 & 타점 시뮬레이터</title>
+    <style>
+        /* === UI Design System (Offline Standalone) === */
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --border-color: #334155;
+            --buy-color: #ef4444;
+            --sell-color: #3b82f6;
+            --input-bg: #020617;
+
+            /* 간단 계산기 전용 색상 */
+            --color-yellow: #facc15;
+            --color-blue: #3b82f6;
+            --color-purple: #a855f7;
+            --color-green: #22c55e;
+            --color-red: #ef4444;
+            --color-cyan: #38bdf8;
+            --color-amber: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        /* === Header & Unit Config === */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto 20px auto;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .unit-config {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .unit-config-label {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--color-yellow);
+        }
+
+        .unit-config-input {
+            width: 150px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--border-color);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-align: right;
+            padding: 4px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .unit-config-input:focus {
+            border-color: var(--color-yellow);
+        }
+
+        /* 초기화 버튼 스타일 */
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 10px;
+        }
+
+        .btn-reset:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* 패널 내부 소형 초기화 버튼 */
+        .btn-reset-sm {
+            padding: 5px 11px;
+            font-size: 0.78rem;
+            border-radius: 6px;
+            margin-left: 4px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+            .app-header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+            .unit-config {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            .app-header .btn-reset {
+                width: 100%;
+                margin-left: 0;
+                margin-top: 10px;
+            }
+        }
+
+        /* Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 960px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Panel Header & Mode Switch */
+        .panel-header {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .panel-mode-hint {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .header-buy { color: var(--buy-color); border-bottom-color: var(--buy-color); }
+        .header-sell { color: var(--sell-color); border-bottom-color: var(--sell-color); }
+        .header-calc { color: var(--color-yellow); border-bottom-color: var(--color-yellow); }
+
+        .mode-switch {
+            display: inline-flex;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .mode-switch-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+            line-height: 1;
+        }
+
+        .mode-switch-btn:hover {
+            color: var(--text-main);
+        }
+
+        .mode-switch-btn.active-buy {
+            background: var(--buy-color);
+            color: white;
+        }
+
+        .mode-switch-btn.active-sell {
+            background: var(--sell-color);
+            color: white;
+        }
+
+        .summary-box {
+            background: var(--input-bg);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            gap: 16px;
+        }
+
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .summary-item + .summary-item {
+            border-left: 1px solid var(--border-color);
+            padding-left: 16px;
+        }
+
+        .summary-item.center {
+            align-items: center;
+            text-align: center;
+        }
+
+        .summary-item:last-child {
+            text-align: right;
+            align-items: flex-end;
+        }
+
+        .summary-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .summary-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .summary-value {
+            font-size: 1.4rem;
+            font-weight: 900;
+        }
+
+        .summary-sub-value {
+            font-size: 0.84rem;
+            font-weight: 800;
+            margin-top: -2px;
+            line-height: 1.2;
+        }
+
+        /* 최저점 손익률 금액포함 옵션 토글 */
+        .inline-opt-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 2px 7px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .inline-opt-toggle:hover {
+            color: var(--text-main);
+            border-color: #64748b;
+        }
+
+        .inline-opt-toggle.active {
+            color: #fde68a;
+            background: rgba(250, 204, 21, 0.14);
+            border-color: rgba(250, 204, 21, 0.55);
+        }
+
+        .inline-opt-toggle input[type="checkbox"] {
+            width: 12px;
+            height: 12px;
+            padding: 0;
+            margin: 0;
+            border-radius: 3px;
+            accent-color: var(--color-yellow);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Inputs & Rows */
+        .row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: border 0.2s;
+        }
+
+        .row:hover {
+            border-color: var(--border-color);
+        }
+
+        .row-main {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .row-id-col {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .seq-badge {
+            background: rgba(255, 255, 255, 0.1);
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 6px;
+            border-radius: 6px;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .row-label {
+            width: 68px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            min-height: 22px;
+        }
+
+        .input-title {
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            font-weight: 700;
+            margin-left: 2px;
+            white-space: nowrap;
+        }
+
+        .row-mode-switch {
+            display: inline-flex;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 1px;
+            gap: 1px;
+        }
+
+        .row-mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+            line-height: 1;
+        }
+
+        .row-mode-btn:hover {
+            color: var(--text-main);
+        }
+
+        .row-mode-btn.active-buy {
+            background: rgba(239, 68, 68, 0.25);
+            color: #fca5a5;
+        }
+
+        .row-mode-btn.active-sell {
+            background: rgba(59, 130, 246, 0.28);
+            color: #93c5fd;
+        }
+
+        input:not([type="checkbox"]) {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 700;
+            text-align: right;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:not([type="checkbox"]):focus {
+            border-color: #94a3b8;
+        }
+
+        /* Row Footer: Quick Buttons & Per-Row Info */
+        .row-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.15);
+        }
+
+        .quick-btn-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .btn-quick {
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-quick:hover {
+            background: var(--sell-color);
+            color: white;
+            border-color: var(--sell-color);
+        }
+
+        .btn-quick-all {
+            background: rgba(250, 204, 21, 0.12);
+            border-color: rgba(250, 204, 21, 0.45);
+            color: #fde047;
+        }
+
+        .btn-quick-all:hover {
+            background: #eab308;
+            color: #0f172a;
+            border-color: #eab308;
+        }
+
+        .row-meta {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .meta-profit { color: #f87171; }
+        .meta-loss { color: #60a5fa; }
+        .meta-warn { color: #facc15; }
+
+        @media (max-width: 600px) {
+            .row-main {
+                flex-wrap: wrap;
+            }
+            .row-id-col {
+                width: 100%;
+                padding-bottom: 2px;
+            }
+            .row-meta {
+                width: 100%;
+                text-align: left;
+                margin-left: 0;
+            }
+        }
+
+        /* Buttons */
+        .btn-add {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            color: white;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-add:hover { opacity: 0.85; }
+        .btn-add-buy { background: var(--buy-color); }
+        .btn-add-sell { background: var(--sell-color); }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: none;
+            border-radius: 6px;
+            width: 32px;
+            height: 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* === 간단 계산기 전용 CSS === */
+        .calc-inputs {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .calc-inputs {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .calc-inputs {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .calc-inputs .input-group:last-child {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .calc-outputs {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .calc-outputs + .calc-outputs {
+            margin-top: 12px;
+        }
+
+        .out-box {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+        }
+
+        .out-box:hover {
+            border-color: rgba(148, 163, 184, 0.45);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .out-box:active {
+            transform: scale(0.985);
+        }
+
+        .out-box::after {
+            content: "복사됨";
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: #86efac;
+            background: rgba(20, 83, 45, 0.92);
+            border: 1px solid rgba(34, 197, 94, 0.55);
+            padding: 2px 6px;
+            border-radius: 4px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s;
+        }
+
+        /* 돌파고점 전용 구분선 및 강조 카드 */
+        .out-divider {
+            width: 2px;
+            align-self: stretch;
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.7), rgba(245, 158, 11, 0.12));
+            border-radius: 2px;
+            margin: 4px 2px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 860px) {
+            .out-divider {
+                width: 100%;
+                height: 1px;
+                margin: 2px 0;
+                background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.7), rgba(245, 158, 11, 0.12));
+            }
+        }
+
+        .out-box-breakout {
+            background: rgba(245, 158, 11, 0.10);
+            border: 1.5px solid rgba(245, 158, 11, 0.65);
+            box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.08);
+        }
+
+        .out-box-breakout:hover {
+            border-color: #fbbf24;
+            background: rgba(245, 158, 11, 0.16);
+        }
+
+        .out-box.copied {
+            border-color: var(--color-green);
+            background: rgba(34, 197, 94, 0.14);
+        }
+
+        .out-box.copied::after {
+            opacity: 1;
+        }
+
+        .out-box.copied-stop {
+            border-color: var(--color-green);
+        }
+
+        .out-box.copied-stop::after {
+            content: "손절 복사됨";
+            opacity: 1;
+        }
+
+        .out-box-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .out-box-label {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--text-sub);
+        }
+
+        .breakout-label {
+            color: #fde68a;
+        }
+
+        .breakout-badge {
+            font-size: 0.66rem;
+            font-weight: 900;
+            color: #0f172a;
+            background: var(--color-amber);
+            padding: 2px 6px;
+            border-radius: 999px;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        .out-box-val {
+            font-size: 1.4rem;
+            font-weight: 900;
+        }
+
+        .out-box-sub {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #fcd34d;
+            opacity: 0.92;
+            margin-top: -4px;
+            white-space: nowrap;
+        }
+
+        /* F존 B3/M4/M5 하단 손절가 배지 */
+        .out-box-stop {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.38);
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin-top: -2px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+        }
+
+        .out-box-stop.is-empty {
+            color: var(--text-sub);
+            background: rgba(148, 163, 184, 0.08);
+            border-color: rgba(148, 163, 184, 0.22);
+            opacity: 0.72;
+        }
+
+        .out-box-stop:not(.is-empty):hover {
+            color: #fecaca;
+            background: rgba(239, 68, 68, 0.25);
+            border-color: rgba(239, 68, 68, 0.75);
+        }
+
+        .out-box-stop.copied {
+            color: #86efac;
+            background: rgba(34, 197, 94, 0.18);
+            border-color: var(--color-green);
+        }
+
+        /* 4단 고점~저점 매수 타점 + 기준폭 10% 이상 중간 타점(45/55/65/75%) 점선 박스 */
+        .calc-outputs-hl {
+            align-items: flex-start;
+        }
+
+        .hl-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .hl-col > .out-box {
+            flex: none;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .out-box.out-box-dashed {
+            display: none;
+            border: 1.5px dashed rgba(148, 163, 184, 0.45);
+            background: rgba(255, 255, 255, 0.02);
+            padding: 9px 10px;
+            gap: 4px;
+        }
+
+        .calc-outputs-hl.show-mid-targets .out-box.out-box-dashed {
+            display: flex;
+        }
+
+        .out-box.out-box-dashed:hover {
+            border-color: rgba(203, 213, 225, 0.78);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .out-box.out-box-dashed .out-box-label {
+            font-size: 0.75rem;
+        }
+
+        .out-box.out-box-dashed .out-box-val {
+            font-size: 1.15rem;
+        }
+
+        .out-box.out-box-dashed::after {
+            top: 4px;
+            right: 6px;
+            font-size: 0.6rem;
+            padding: 1px 5px;
+        }
+
+        .out-box.out-box-dashed.copied {
+            border-color: var(--color-green);
+            background: rgba(34, 197, 94, 0.14);
+        }
+
+        .txt-yellow { color: var(--color-yellow); }
+        .txt-blue { color: var(--color-blue); }
+        .txt-purple { color: var(--color-purple); }
+        .txt-green { color: var(--color-green); }
+        .txt-red { color: var(--color-red); }
+        .txt-cyan { color: var(--color-cyan); }
+        .txt-orange { color: #f97316; }
+        .txt-pink { color: #f472b6; }
+        .txt-amber { color: #fbbf24; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 앱 헤더 및 1유닛 설정 -->
+    <header class="app-header">
+        <h1>📊 복기용 매매 계산기</h1>
+        <div class="unit-config">
+            <span class="unit-config-label">💡 1유닛 기준금액 (원)</span>
+            <input type="text" id="unit-base" class="unit-config-input" value="1,000,000" oninput="handleUnitBaseInput(event)">
+            <button class="btn-reset" onclick="resetAllData()">🔄 전체 초기화</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 2. 분할매수 패널 -->
+        <div class="panel">
+            <div class="panel-header header-buy">
+                <span>📈 분할매수 입력</span>
+                <div class="panel-header-meta">
+                    <span class="panel-mode-hint">일괄 전환</span>
+                    <div class="mode-switch" id="buy-global-mode">
+                        <button type="button" class="mode-switch-btn active-buy" data-mode="unit" onclick="setGlobalBuyMode('unit')">유닛</button>
+                        <button type="button" class="mode-switch-btn" data-mode="amount" onclick="setGlobalBuyMode('amount')">금액(원)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-box">
+                <div class="summary-item">
+                    <span class="summary-label">평단가</span>
+                    <span class="summary-value" id="avg-price">0원</span>
+                </div>
+                <div class="summary-item center">
+                    <div class="summary-label-row">
+                        <span class="summary-label">최저점 손익률</span>
+                        <label class="inline-opt-toggle" id="lowest-pnl-amt-toggle-wrap" title="최저점 기준 평가손익 금액 함께 표시">
+                            <input type="checkbox" id="toggle-lowest-pnl-amt" onchange="handleLowestPnlAmtToggle()">
+                            <span>금액포함</span>
+                        </label>
+                    </div>
+                    <span class="summary-value" id="lowest-pnl-rate" style="color: var(--text-sub);">-</span>
+                    <span class="summary-sub-value" id="lowest-pnl-amount" style="display: none;">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">현재비중</span>
+                    <span class="summary-value" id="total-weight" style="color: var(--text-main);">0원</span>
+                </div>
+            </div>
+
+            <div id="buy-container">
+                <!-- Javascript를 통해 행이 추가됩니다 -->
+            </div>
+
+            <button class="btn-add btn-add-buy" onclick="addBuyRow()">+ 매수 추가</button>
+        </div>
+
+        <!-- 3. 분할매도 패널 -->
+        <div class="panel">
+            <div class="panel-header header-sell">
+                <span>📉 분할매도 입력</span>
+                <div class="panel-header-meta">
+                    <span class="panel-mode-hint">원금 차감 기준</span>
+                    <div class="mode-switch" id="sell-global-mode">
+                        <button type="button" class="mode-switch-btn active-sell" data-mode="amount" onclick="setGlobalSellMode('amount')">금액(원)</button>
+                        <button type="button" class="mode-switch-btn" data-mode="percent" onclick="setGlobalSellMode('percent')">비중(%)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-box">
+                <div class="summary-item">
+                    <span class="summary-label">누적 손익률</span>
+                    <span class="summary-value" id="pnl-rate">0.00%</span>
+                </div>
+                <div class="summary-item center">
+                    <span class="summary-label">누적 손익금액</span>
+                    <span class="summary-value" id="pnl-amount">0원</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">현재비중</span>
+                    <span class="summary-value" id="remain-weight" style="color: var(--text-main);">0원</span>
+                </div>
+            </div>
+
+            <div id="sell-container">
+                <!-- Javascript를 통해 행이 추가됩니다 -->
+            </div>
+
+            <button class="btn-add btn-add-sell" onclick="addSellRow()">+ 매도 추가</button>
+        </div>
+
+        <!-- 4. 간단 계산기 패널 -->
+        <div class="panel full-width">
+            <div class="panel-header header-calc">
+                <span>🧮 간단 타점 계산기</span>
+                <div class="panel-header-meta">
+                    <span class="panel-mode-hint">💡 타점·손절가 클릭 시 가격 숫자 복사</span>
+                    <button type="button" class="btn-reset btn-reset-sm" onclick="resetSimpleCalc()">🔄 계산기 초기화</button>
+                </div>
+            </div>
+
+            <div class="calc-inputs">
+                <!-- F존 기준고가 입력란 -->
+                <div class="input-group">
+                    <span class="input-title">F존 기준고가 (원)</span>
+                    <input type="text" id="calc-fzone-high" placeholder="0" oninput="handleSimplePriceInput(event)">
+                </div>
+                <div class="input-group">
+                    <span class="input-title">고점 (원)</span>
+                    <input type="text" id="calc-high" placeholder="0" oninput="handleAutoWidthInput(event)">
+                </div>
+                <div class="input-group">
+                    <span class="input-title">저점 (원)</span>
+                    <input type="text" id="calc-low" placeholder="0" oninput="handleAutoWidthInput(event)">
+                </div>
+                <div class="input-group">
+                    <span class="input-title">최저점 가격 (원)</span>
+                    <input type="text" id="calc-lowest" placeholder="0" oninput="handleSimplePriceInput(event)">
+                </div>
+                <div class="input-group">
+                    <span class="input-title">기본폭 (%)</span>
+                    <input type="text" id="calc-width" placeholder="예: 7.35" oninput="handleManualWidthInput(event)">
+                </div>
+            </div>
+
+            <!-- 1단 출력: 단기 반등 타점 -->
+            <div class="calc-outputs">
+                <div class="out-box">
+                    <span class="out-box-label">기본폭 가격</span>
+                    <span class="out-box-val txt-yellow" id="out-base">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">+ 4% 반등</span>
+                    <span class="out-box-val txt-blue" id="out-4p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">+ 5% 반등</span>
+                    <span class="out-box-val txt-purple" id="out-5p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">+ 6% 반등</span>
+                    <span class="out-box-val txt-red" id="out-6p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">+ 7% 반등</span>
+                    <span class="out-box-val txt-green" id="out-7p">0원</span>
+                </div>
+            </div>
+
+            <!-- 2단 출력: 삼시확 매도 타점 + 돌파고점 -->
+            <div class="calc-outputs">
+                <div class="out-box">
+                    <span class="out-box-label">25% 반등</span>
+                    <span class="out-box-val txt-cyan" id="out-25p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">33% 반등</span>
+                    <span class="out-box-val txt-blue" id="out-33p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">50% 반등</span>
+                    <span class="out-box-val txt-purple" id="out-50p">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">66% 반등</span>
+                    <span class="out-box-val txt-green" id="out-66p">0원</span>
+                </div>
+                <div class="out-divider" aria-hidden="true"></div>
+                <div class="out-box out-box-breakout">
+                    <div class="out-box-label-row">
+                        <span class="out-box-label breakout-label">돌파고점</span>
+                        <span class="breakout-badge">고점+기본폭</span>
+                    </div>
+                    <span class="out-box-val txt-amber" id="out-breakout">0원</span>
+                    <span class="out-box-sub" id="out-breakout-sub">고점·기본폭 입력 대기</span>
+                </div>
+            </div>
+
+            <!-- 3단 출력: F존 매수 타점 (기준고가 대비) + B3/M4/M5 손절가 -->
+            <div class="calc-outputs">
+                <div class="out-box">
+                    <span class="out-box-label">B1 (-8%)</span>
+                    <span class="out-box-val txt-red" id="out-f-b1">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">B2 (-10%)</span>
+                    <span class="out-box-val txt-orange" id="out-f-b2">0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">B3 (-12%)</span>
+                    <span class="out-box-val txt-yellow" id="out-f-b3">0원</span>
+                    <span class="out-box-stop is-empty" id="out-f-b3-stop" data-price="0">손절 0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">M4 (-15%)</span>
+                    <span class="out-box-val txt-green" id="out-f-m4">0원</span>
+                    <span class="out-box-stop is-empty" id="out-f-m4-stop" data-price="0">손절 0원</span>
+                </div>
+                <div class="out-box">
+                    <span class="out-box-label">M5 (-20%)</span>
+                    <span class="out-box-val txt-cyan" id="out-f-m5">0원</span>
+                    <span class="out-box-stop is-empty" id="out-f-m5-stop" data-price="0">손절 0원</span>
+                </div>
+            </div>
+
+            <!-- 4단 출력: 고점~저점 사이 매수 타점 (기본폭 10% 이상 시 45/55/65/75% 점선 박스 출력) -->
+            <div class="calc-outputs calc-outputs-hl" id="hl-outputs">
+                <div class="hl-col">
+                    <div class="out-box">
+                        <span class="out-box-label">38.2% 타점</span>
+                        <span class="out-box-val txt-green" id="out-hl-38">0원</span>
+                    </div>
+                    <div class="out-box out-box-dashed">
+                        <span class="out-box-label">45% 타점</span>
+                        <span class="out-box-val txt-green" id="out-hl-45">0원</span>
+                    </div>
+                </div>
+                <div class="hl-col">
+                    <div class="out-box">
+                        <span class="out-box-label">50% 타점</span>
+                        <span class="out-box-val txt-blue" id="out-hl-50">0원</span>
+                    </div>
+                    <div class="out-box out-box-dashed">
+                        <span class="out-box-label">55% 타점</span>
+                        <span class="out-box-val txt-blue" id="out-hl-55">0원</span>
+                    </div>
+                </div>
+                <div class="hl-col">
+                    <div class="out-box">
+                        <span class="out-box-label">60% 타점</span>
+                        <span class="out-box-val txt-pink" id="out-hl-60">0원</span>
+                    </div>
+                    <div class="out-box out-box-dashed">
+                        <span class="out-box-label">65% 타점</span>
+                        <span class="out-box-val txt-pink" id="out-hl-65">0원</span>
+                    </div>
+                </div>
+                <div class="hl-col">
+                    <div class="out-box">
+                        <span class="out-box-label">70% 타점</span>
+                        <span class="out-box-val txt-orange" id="out-hl-70">0원</span>
+                    </div>
+                    <div class="out-box out-box-dashed">
+                        <span class="out-box-label">75% 타점</span>
+                        <span class="out-box-val txt-orange" id="out-hl-75">0원</span>
+                    </div>
+                </div>
+                <div class="hl-col">
+                    <div class="out-box">
+                        <span class="out-box-label">80% 타점</span>
+                        <span class="out-box-val txt-purple" id="out-hl-80">0원</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // [Core Engine] 실시간 연산 및 동적 UI 로직 (Vanilla JS)
+        // =========================================================================
+
+        let defaultBuyMode = 'unit';     // 'unit' | 'amount'
+        let defaultSellMode = 'amount';  // 'amount' | 'percent'
+
+        // 최저점 손익률 연동용 보유 포지션 최신 상태
+        let latestAvgPrice = 0;
+        let latestCurrentShares = 0;
+        let latestCurrentWeight = 0;
+
+        const STORAGE_KEY_LOWEST_PNL_AMT = 'ltt_review_calc_show_lowest_pnl_amt';
+
+        // 숫자 포맷팅 (콤마 추가, 소수점 보존)
+        function formatNumber(num) {
+            if (num === null || num === undefined || !Number.isFinite(Number(num))) return "0";
+            const parts = num.toString().split(".");
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            return parts.join(".");
+        }
+
+        // 콤마 제거 및 숫자로 변환
+        function unformatNumber(str) {
+            if (typeof str === 'number') return Number.isFinite(str) ? str : 0;
+            const raw = String(str || '').replace(/[^0-9.-]/g, '');
+            const parsed = raw ? parseFloat(raw) : 0;
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        // 정수 입력용 포맷터 (원화 가격/금액)
+        function sanitizeIntegerInput(rawStr) {
+            const digits = String(rawStr || '').replace(/[^0-9]/g, '');
+            if (!digits) return '';
+            const num = parseInt(digits, 10);
+            return num === 0 ? '' : formatNumber(num);
+        }
+
+        // 소수점 입력용 포맷터 (유닛, % 입력 시 "0.", "1.05" 등 타이핑 보존)
+        function sanitizeDecimalInput(rawStr) {
+            let cleaned = String(rawStr || '').replace(/[^0-9.]/g, '');
+            if (!cleaned) return '';
+            const firstDot = cleaned.indexOf('.');
+            if (firstDot !== -1) {
+                cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+            }
+            if (cleaned.startsWith('.')) {
+                cleaned = '0' + cleaned;
+            }
+            const parts = cleaned.split('.');
+            const intPart = parts[0].replace(/^0+(?=\d)/, '');
+            const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            if (parts.length > 1) {
+                return formattedInt + '.' + parts[1].slice(0, 4);
+            }
+            return formattedInt;
+        }
+
+        // KRX 표준 호가 단위 산출
+        function getTickSize(price) {
+            if (price < 2000) return 1;
+            if (price < 5000) return 5;
+            if (price < 20000) return 10;
+            if (price < 50000) return 50;
+            if (price < 200000) return 100;
+            if (price < 500000) return 500;
+            return 1000;
+        }
+
+        // 호가 보정 함수 (매수: 1호가 위 올림 / 매도: 1호가 아래 내림 + 부동소수점 오차 보정)
+        function adjustPrice(price, isBuy = true) {
+            if (!price || !Number.isFinite(price) || price <= 0) return 0;
+            const safePrice = Number(price.toFixed(6));
+            const tick = getTickSize(safePrice);
+            const steps = Number((safePrice / tick).toFixed(6));
+            return isBuy ? Math.ceil(steps) * tick : Math.floor(steps) * tick;
+        }
+
+        // 1유닛 기준금액 입력 핸들러
+        function handleUnitBaseInput(event) {
+            const input = event.target;
+            input.value = sanitizeIntegerInput(input.value);
+            calculateAll();
+        }
+
+        // 매수/매도 가격 입력 핸들러 (정수 원화)
+        function handlePriceInput(event) {
+            const input = event.target;
+            input.value = sanitizeIntegerInput(input.value);
+            calculateAll();
+        }
+
+        // 매수/매도 수량(유닛/금액/%) 입력 핸들러
+        function handleAmountInput(event) {
+            const input = event.target;
+            const row = input.closest('.row');
+            const mode = row ? row.getAttribute('data-mode') : 'unit';
+
+            if (mode === 'amount') {
+                input.value = sanitizeIntegerInput(input.value);
+            } else {
+                input.value = sanitizeDecimalInput(input.value);
+            }
+            calculateAll();
+        }
+
+        // =========================================================================
+        // [Module 1] 동적 DOM 생성, 입력 단위 전환 및 라벨 업데이트
+        // =========================================================================
+
+        // 상단 전체 초기화: B안(매수/매도 영역만 초기화, 간단 타점 계산기 유지)
+        function resetAllData() {
+            if (confirm("입력된 모든 매수/매도 내역을 초기화하시겠습니까?")) {
+                document.getElementById('buy-container').innerHTML = '';
+                document.getElementById('sell-container').innerHTML = '';
+                addBuyRow();
+                calculateAll();
+            }
+        }
+
+        function getNextOrderSeq() {
+            const allRows = document.querySelectorAll('.row');
+            let maxSeq = 0;
+            allRows.forEach(row => {
+                const seq = parseInt(row.getAttribute('data-order'), 10);
+                if (!isNaN(seq) && seq > maxSeq) {
+                    maxSeq = seq;
+                }
+            });
+            return maxSeq + 1;
+        }
+
+        function updateGlobalModeButtons(containerId, activeMode, activeClass) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.querySelectorAll('.mode-switch-btn').forEach(btn => {
+                if (btn.getAttribute('data-mode') === activeMode) {
+                    btn.classList.add(activeClass);
+                } else {
+                    btn.classList.remove(activeClass);
+                }
+            });
+        }
+
+        function setGlobalBuyMode(mode) {
+            defaultBuyMode = mode;
+            updateGlobalModeButtons('buy-global-mode', mode, 'active-buy');
+            const rows = document.querySelectorAll('#buy-container .row');
+            rows.forEach(row => applyRowMode(row, mode, true));
+            calculateAll();
+        }
+
+        function setGlobalSellMode(mode) {
+            defaultSellMode = mode;
+            updateGlobalModeButtons('sell-global-mode', mode, 'active-sell');
+            calculateAll(); // 각 매도 행의 타임라인 보유원금 최신화
+            const rows = document.querySelectorAll('#sell-container .row');
+            rows.forEach(row => applyRowMode(row, mode, true));
+            calculateAll();
+        }
+
+        function toggleRowMode(button, newMode) {
+            const row = button.closest('.row');
+            if (!row) return;
+            if (row.getAttribute('data-mode') === newMode) return;
+            calculateAll(); // 전환 전 최신 보유원금 확보
+            applyRowMode(row, newMode, true);
+            calculateAll();
+        }
+
+        function applyRowMode(row, newMode, convertExistingValue) {
+            const type = row.getAttribute('data-type');
+            const prevMode = row.getAttribute('data-mode');
+            const input = row.querySelector('.amount-input');
+            const titleEl = row.querySelector('.amount-title');
+            const activeClass = type === 'buy' ? 'active-buy' : 'active-sell';
+
+            if (convertExistingValue && prevMode !== newMode && input) {
+                const curVal = unformatNumber(input.value);
+                if (curVal > 0) {
+                    if (type === 'buy') {
+                        const unitBase = unformatNumber(document.getElementById('unit-base').value) || 1000000;
+                        if (prevMode === 'unit' && newMode === 'amount') {
+                            input.value = formatNumber(Math.round(curVal * unitBase));
+                        } else if (prevMode === 'amount' && newMode === 'unit') {
+                            const convertedUnit = parseFloat((curVal / unitBase).toFixed(4));
+                            input.value = convertedUnit > 0 ? formatNumber(convertedUnit) : '';
+                        }
+                    } else if (type === 'sell') {
+                        const availPrincipal = parseFloat(row.dataset.availPrincipal || '0') || 0;
+                        if (availPrincipal > 0) {
+                            if (prevMode === 'amount' && newMode === 'percent') {
+                                const pct = Math.min(100, (curVal / availPrincipal) * 100);
+                                input.value = formatNumber(parseFloat(pct.toFixed(2)));
+                            } else if (prevMode === 'percent' && newMode === 'amount') {
+                                const amt = Math.round(availPrincipal * (Math.min(100, curVal) / 100));
+                                input.value = amt > 0 ? formatNumber(amt) : '';
+                            }
+                        } else {
+                            input.value = '';
+                        }
+                    }
+                }
+            }
+
+            row.setAttribute('data-mode', newMode);
+
+            if (type === 'buy') {
+                if (titleEl) titleEl.innerText = newMode === 'unit' ? '매수(유닛)' : '매수금액(원)';
+                if (input) input.placeholder = newMode === 'unit' ? '1' : '1,000,000';
+            } else {
+                if (titleEl) titleEl.innerText = newMode === 'amount' ? '매도원금(원)' : '매도비중(%)';
+                if (input) input.placeholder = newMode === 'amount' ? '500,000' : '25';
+            }
+
+            row.querySelectorAll('.row-mode-btn').forEach(btn => {
+                if (btn.getAttribute('data-mode') === newMode) {
+                    btn.classList.add(activeClass);
+                } else {
+                    btn.classList.remove(activeClass);
+                }
+            });
+        }
+
+        // 매도 퀵 버튼 (25% / 33% / 50% / 전량)
+        function applyQuickSell(button, pct) {
+            const row = button.closest('.row');
+            if (!row) return;
+            calculateAll(); // 해당 행 시점의 보유 원금 최신화
+
+            const mode = row.getAttribute('data-mode');
+            const input = row.querySelector('.amount-input');
+            const availPrincipal = parseFloat(row.dataset.availPrincipal || '0') || 0;
+
+            if (mode === 'percent') {
+                input.value = formatNumber(pct);
+            } else {
+                if (availPrincipal > 0) {
+                    const targetAmt = pct >= 100
+                        ? Math.round(availPrincipal)
+                        : Math.round(availPrincipal * (pct / 100));
+                    input.value = targetAmt > 0 ? formatNumber(targetAmt) : '';
+                } else {
+                    // 보유 잔량이 아직 입력되지 않은 경우 비중(%) 모드로 전환해 값 설정
+                    applyRowMode(row, 'percent', false);
+                    input.value = formatNumber(pct);
+                }
+            }
+
+            calculateAll();
+        }
+
+        function createRowHTML(type, labelName) {
+            const orderSeq = getNextOrderSeq();
+            const isBuy = type === 'buy';
+            const initMode = isBuy ? defaultBuyMode : defaultSellMode;
+
+            const modeButtonsHtml = isBuy
+                ? `
+                    <div class="row-mode-switch">
+                        <button type="button" class="row-mode-btn ${initMode === 'unit' ? 'active-buy' : ''}" data-mode="unit" onclick="toggleRowMode(this, 'unit')">유닛</button>
+                        <button type="button" class="row-mode-btn ${initMode === 'amount' ? 'active-buy' : ''}" data-mode="amount" onclick="toggleRowMode(this, 'amount')">금액</button>
+                    </div>
+                `
+                : `
+                    <div class="row-mode-switch">
+                        <button type="button" class="row-mode-btn ${initMode === 'amount' ? 'active-sell' : ''}" data-mode="amount" onclick="toggleRowMode(this, 'amount')">금액</button>
+                        <button type="button" class="row-mode-btn ${initMode === 'percent' ? 'active-sell' : ''}" data-mode="percent" onclick="toggleRowMode(this, 'percent')">%</button>
+                    </div>
+                `;
+
+            const amountLabel = isBuy
+                ? (initMode === 'unit' ? '매수(유닛)' : '매수금액(원)')
+                : (initMode === 'amount' ? '매도원금(원)' : '매도비중(%)');
+
+            const amountPlaceholder = isBuy
+                ? (initMode === 'unit' ? '1' : '1,000,000')
+                : (initMode === 'amount' ? '500,000' : '25');
+
+            const footerHtml = isBuy
+                ? `
+                    <div class="row-footer">
+                        <span class="row-meta">매수금액 대기</span>
+                    </div>
+                `
+                : `
+                    <div class="row-footer">
+                        <div class="quick-btn-group">
+                            <button type="button" class="btn-quick" onclick="applyQuickSell(this, 25)">25%</button>
+                            <button type="button" class="btn-quick" onclick="applyQuickSell(this, 33)">33%</button>
+                            <button type="button" class="btn-quick" onclick="applyQuickSell(this, 50)">50%</button>
+                            <button type="button" class="btn-quick btn-quick-all" onclick="applyQuickSell(this, 100)">전량</button>
+                        </div>
+                        <span class="row-meta">매도 대기</span>
+                    </div>
+                `;
+
+            return `
+                <div class="row" data-order="${orderSeq}" data-type="${type}" data-mode="${initMode}" data-avail-principal="0">
+                    <div class="row-main">
+                        <div class="row-id-col">
+                            <div class="seq-badge" title="타임라인 입력 순서">#${orderSeq}</div>
+                            <div class="row-label">${labelName}</div>
+                        </div>
+                        <div class="input-group">
+                            <div class="input-title-row">
+                                <span class="input-title">${isBuy ? '매수가격 (원)' : '매도가격 (원)'}</span>
+                            </div>
+                            <input type="text" class="price-input" placeholder="0" oninput="handlePriceInput(event)">
+                        </div>
+                        <div class="input-group">
+                            <div class="input-title-row">
+                                <span class="input-title amount-title">${amountLabel}</span>
+                                ${modeButtonsHtml}
+                            </div>
+                            <input type="text" class="amount-input" placeholder="${amountPlaceholder}" oninput="handleAmountInput(event)">
+                        </div>
+                        <button type="button" class="btn-delete" onclick="deleteRow(this, '${type}')" title="삭제">×</button>
+                    </div>
+                    ${footerHtml}
+                </div>
+            `;
+        }
+
+        function updateLabels(containerId, suffix) {
+            const container = document.getElementById(containerId);
+            const rows = container.getElementsByClassName('row');
+            for (let i = 0; i < rows.length; i++) {
+                rows[i].querySelector('.row-label').innerText = (i + 1) + suffix;
+            }
+        }
+
+        function addBuyRow() {
+            const container = document.getElementById('buy-container');
+            container.insertAdjacentHTML('beforeend', createRowHTML('buy', ''));
+            updateLabels('buy-container', '차 매수');
+            calculateAll();
+        }
+
+        function addSellRow() {
+            const container = document.getElementById('sell-container');
+            container.insertAdjacentHTML('beforeend', createRowHTML('sell', ''));
+            updateLabels('sell-container', '차 매도');
+            calculateAll();
+        }
+
+        function deleteRow(button, type) {
+            button.closest('.row').remove();
+            if (type === 'buy') {
+                updateLabels('buy-container', '차 매수');
+            } else {
+                updateLabels('sell-container', '차 매도');
+            }
+            calculateAll();
+        }
+
+        // =========================================================================
+        // [Module 2] 타임라인 퀀트 알고리즘 (매수 원금 차감 기준 · 전량매도 0원 보장)
+        // =========================================================================
+
+        function calculateAll() {
+            const unitBase = unformatNumber(document.getElementById('unit-base').value) || 1;
+            const allRows = Array.from(document.querySelectorAll('.row'));
+
+            // 입력(타임라인) 순서대로 정렬
+            allRows.sort((a, b) => parseInt(a.getAttribute('data-order'), 10) - parseInt(b.getAttribute('data-order'), 10));
+
+            let currentShares = 0;
+            let avgPrice = 0;
+            let realizedPnl = 0;
+            let totalCostOfSold = 0;
+
+            allRows.forEach(row => {
+                const type = row.getAttribute('data-type');
+                const mode = row.getAttribute('data-mode') || (type === 'buy' ? 'unit' : 'amount');
+                const price = unformatNumber(row.querySelector('.price-input').value);
+                const rawVal = unformatNumber(row.querySelector('.amount-input').value);
+                const metaEl = row.querySelector('.row-meta');
+
+                const currentPrincipal = currentShares * avgPrice;
+                row.dataset.availPrincipal = String(currentPrincipal);
+
+                if (type === 'buy') {
+                    const buyAmount = mode === 'amount' ? rawVal : (rawVal * unitBase);
+                    const buyUnits = unitBase > 0 ? (buyAmount / unitBase) : 0;
+
+                    if (price > 0 && buyAmount > 0) {
+                        const sharesToBuy = buyAmount / price;
+                        currentShares += sharesToBuy;
+                        avgPrice = (currentPrincipal + buyAmount) / currentShares;
+
+                        if (metaEl) {
+                            const unitText = parseFloat(buyUnits.toFixed(2));
+                            metaEl.className = 'row-meta';
+                            metaEl.innerText = `투입 ${formatNumber(Math.round(buyAmount))}원 (${unitText}U)`;
+                        }
+                    } else if (metaEl) {
+                        metaEl.className = 'row-meta';
+                        if (buyAmount > 0) {
+                            const unitText = parseFloat(buyUnits.toFixed(2));
+                            metaEl.innerText = `매수가 미입력 (${formatNumber(Math.round(buyAmount))}원 · ${unitText}U)`;
+                        } else {
+                            metaEl.innerText = '매수금액 대기';
+                        }
+                    }
+                } else if (type === 'sell') {
+                    if (price > 0 && rawVal > 0) {
+                        if (currentPrincipal <= 0.5 || currentShares <= 1e-9) {
+                            if (metaEl) {
+                                metaEl.className = 'row-meta meta-warn';
+                                metaEl.innerText = '보유 잔량 없음';
+                            }
+                            return;
+                        }
+
+                        let sellRatio = 0;
+                        let isCapped = false;
+
+                        if (mode === 'percent') {
+                            if (rawVal > 100) isCapped = true;
+                            const clampedPct = Math.min(Math.max(rawVal, 0), 100);
+                            sellRatio = clampedPct / 100;
+                        } else {
+                            // A. 매수 원금 차감 기준 (반올림 잔여 0.51원 이내는 전량 청산 보정)
+                            if (rawVal > currentPrincipal + 0.51) isCapped = true;
+                            if (rawVal >= currentPrincipal - 0.51) {
+                                sellRatio = 1;
+                            } else {
+                                sellRatio = rawVal / currentPrincipal;
+                            }
+                        }
+
+                        let sharesToSell = currentShares * sellRatio;
+                        sharesToSell = Math.min(sharesToSell, currentShares);
+
+                        const costOfSold = sharesToSell * avgPrice;
+                        const actualSellAmount = sharesToSell * price;
+                        const rowPnl = actualSellAmount - costOfSold;
+                        const rowPnlRate = costOfSold > 0 ? (rowPnl / costOfSold) * 100 : 0;
+
+                        realizedPnl += rowPnl;
+                        totalCostOfSold += costOfSold;
+
+                        currentShares -= sharesToSell;
+
+                        // 전량 청산 시 부동소수점 잔여 0 보정
+                        if (sellRatio >= 0.999999 || currentShares <= 1e-7 || (currentShares * avgPrice) <= 0.51) {
+                            currentShares = 0;
+                            avgPrice = 0;
+                        }
+
+                        if (metaEl) {
+                            const sign = rowPnl > 0 ? '+' : '';
+                            const capTag = isCapped ? ' · 전량보정' : '';
+                            metaEl.className = 'row-meta ' + (rowPnl > 0 ? 'meta-profit' : (rowPnl < 0 ? 'meta-loss' : ''));
+                            metaEl.innerText = `원금차감 ${formatNumber(Math.round(costOfSold))}원 (${(sellRatio * 100).toFixed(1)}%) · 손익 ${sign}${formatNumber(Math.round(rowPnl))}원 (${sign}${rowPnlRate.toFixed(2)}%)${capTag}`;
+                        }
+                    } else if (metaEl) {
+                        metaEl.className = 'row-meta';
+                        if (currentPrincipal > 0.5) {
+                            metaEl.innerText = `매도가능 원금 ${formatNumber(Math.round(currentPrincipal))}원`;
+                        } else {
+                            metaEl.innerText = '매도 대기';
+                        }
+                    }
+                }
+            });
+
+            const currentWeight = currentShares * avgPrice;
+            const pnlRate = totalCostOfSold > 0 ? (realizedPnl / totalCostOfSold) * 100 : 0;
+
+            latestAvgPrice = avgPrice;
+            latestCurrentShares = currentShares;
+            latestCurrentWeight = currentWeight;
+
+            document.getElementById('avg-price').innerText = formatNumber(Math.round(avgPrice)) + '원';
+            document.getElementById('total-weight').innerText = formatNumber(Math.round(currentWeight)) + '원';
+            document.getElementById('remain-weight').innerText = formatNumber(Math.round(currentWeight)) + '원';
+
+            const pnlRateEl = document.getElementById('pnl-rate');
+            const pnlAmountEl = document.getElementById('pnl-amount');
+
+            pnlRateEl.innerText = pnlRate.toFixed(2) + '%';
+            pnlAmountEl.innerText = formatNumber(Math.round(realizedPnl)) + '원';
+
+            if (realizedPnl > 0) {
+                pnlRateEl.style.color = 'var(--buy-color)';
+                pnlAmountEl.style.color = 'var(--buy-color)';
+            } else if (realizedPnl < 0) {
+                pnlRateEl.style.color = 'var(--sell-color)';
+                pnlAmountEl.style.color = 'var(--sell-color)';
+            } else {
+                pnlRateEl.style.color = 'var(--text-main)';
+                pnlAmountEl.style.color = 'var(--text-main)';
+            }
+
+            updateLowestPnl();
+        }
+
+        // =========================================================================
+        // [Module 2-1] 최저점 가격 기준 평단가 대비 손익률 및 금액포함 옵션
+        // =========================================================================
+
+        function initLowestPnlAmtOption() {
+            const checkbox = document.getElementById('toggle-lowest-pnl-amt');
+            const wrap = document.getElementById('lowest-pnl-amt-toggle-wrap');
+            if (!checkbox) return;
+
+            let saved = false;
+            try {
+                saved = localStorage.getItem(STORAGE_KEY_LOWEST_PNL_AMT) === '1';
+            } catch (e) {
+                saved = false;
+            }
+            checkbox.checked = saved;
+            if (wrap) {
+                wrap.classList.toggle('active', saved);
+            }
+        }
+
+        function handleLowestPnlAmtToggle() {
+            const checkbox = document.getElementById('toggle-lowest-pnl-amt');
+            const wrap = document.getElementById('lowest-pnl-amt-toggle-wrap');
+            if (!checkbox) return;
+
+            const isChecked = checkbox.checked;
+            if (wrap) {
+                wrap.classList.toggle('active', isChecked);
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY_LOWEST_PNL_AMT, isChecked ? '1' : '0');
+            } catch (e) {
+                // 오프라인/권한 제한 환경 무시
+            }
+            updateLowestPnl();
+        }
+
+        function updateLowestPnl() {
+            const rateEl = document.getElementById('lowest-pnl-rate');
+            const amtEl = document.getElementById('lowest-pnl-amount');
+            const checkbox = document.getElementById('toggle-lowest-pnl-amt');
+            if (!rateEl || !amtEl) return;
+
+            const showAmount = checkbox ? checkbox.checked : false;
+            const lowestPrice = unformatNumber(document.getElementById('calc-lowest').value);
+            const hasValidPosition = latestAvgPrice > 0 && latestCurrentShares > 1e-7 && latestCurrentWeight > 0.5;
+
+            if (lowestPrice > 0 && hasValidPosition) {
+                const rawRate = ((lowestPrice - latestAvgPrice) / latestAvgPrice) * 100;
+                const rawAmt = (lowestPrice - latestAvgPrice) * latestCurrentShares;
+
+                const roundedRate = Number(rawRate.toFixed(2));
+                const roundedAmt = Math.round(rawAmt);
+                const displayRate = Object.is(roundedRate, -0) ? 0 : roundedRate;
+                const displayAmt = Object.is(roundedAmt, -0) ? 0 : roundedAmt;
+
+                const rateSign = displayRate > 0 ? '+' : '';
+                const amtSign = displayAmt > 0 ? '+' : '';
+
+                rateEl.innerText = `${rateSign}${displayRate.toFixed(2)}%`;
+                amtEl.innerText = `${amtSign}${formatNumber(displayAmt)}원`;
+
+                let pnlColor = 'var(--text-main)';
+                if (displayRate > 0 || (displayRate === 0 && displayAmt > 0)) {
+                    pnlColor = 'var(--buy-color)';
+                } else if (displayRate < 0 || (displayRate === 0 && displayAmt < 0)) {
+                    pnlColor = 'var(--sell-color)';
+                }
+
+                rateEl.style.color = pnlColor;
+                amtEl.style.color = pnlColor;
+                amtEl.style.display = showAmount ? 'inline-block' : 'none';
+            } else {
+                rateEl.innerText = '-';
+                rateEl.style.color = 'var(--text-sub)';
+                amtEl.innerText = '-';
+                amtEl.style.color = 'var(--text-sub)';
+                amtEl.style.display = 'none';
+            }
+        }
+
+        // =========================================================================
+        // [Module 3] 간단 타점 계산기 (삼시확·HTS 50%~60% 원값 기준폭 + 돌파고점 + F존·손절 + 고점~저점 타점)
+        // =========================================================================
+
+        let isManualWidth = false;
+        let autoWidthRaw = null;
+
+        // 간단 타점 계산기 즉시 초기화 (확인 팝업 없음)
+        function resetSimpleCalc() {
+            const inputIds = ['calc-fzone-high', 'calc-high', 'calc-low', 'calc-lowest', 'calc-width'];
+            inputIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            isManualWidth = false;
+            autoWidthRaw = null;
+            calculateSimple();
+        }
+
+        function setStopBox(elId, price) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (price > 0) {
+                el.dataset.price = String(Math.round(price));
+                el.innerText = `손절 ${formatNumber(price)}원`;
+                el.classList.remove('is-empty');
+            } else {
+                el.dataset.price = '0';
+                el.innerText = '손절 0원';
+                el.classList.add('is-empty');
+            }
+        }
+
+        function handleSimplePriceInput(event) {
+            const input = event.target;
+            input.value = sanitizeIntegerInput(input.value);
+            calculateSimple();
+        }
+
+        function handleAutoWidthInput(event) {
+            const input = event.target;
+            input.value = sanitizeIntegerInput(input.value);
+
+            const highPrice = unformatNumber(document.getElementById('calc-high').value);
+            const lowPrice = unformatNumber(document.getElementById('calc-low').value);
+            const widthInput = document.getElementById('calc-width');
+
+            if (highPrice > 0 && lowPrice > 0 && highPrice > lowPrice) {
+                const hlRange = highPrice - lowPrice;
+                const raw50 = highPrice - (hlRange * 0.50);
+                const raw60 = highPrice - (hlRange * 0.60);
+                const width = raw60 > 0 ? ((raw50 - raw60) / raw60) * 100 : 0;
+
+                isManualWidth = false;
+                autoWidthRaw = width;
+                widthInput.value = width > 0 ? parseFloat(width.toFixed(2)) : '';
+            } else if (!isManualWidth) {
+                autoWidthRaw = null;
+                widthInput.value = '';
+            }
+
+            calculateSimple();
+        }
+
+        function handleManualWidthInput(event) {
+            isManualWidth = true;
+            autoWidthRaw = null;
+            calculateSimple();
+        }
+
+        function calculateSimple() {
+            const fzoneHigh = unformatNumber(document.getElementById('calc-fzone-high').value);
+            const highPrice = unformatNumber(document.getElementById('calc-high').value);
+            const lowPrice = unformatNumber(document.getElementById('calc-low').value);
+            const lowestPrice = unformatNumber(document.getElementById('calc-lowest').value);
+            const widthRaw = document.getElementById('calc-width').value.replace(/[^0-9.-]/g, '');
+            const parsedWidth = parseFloat(widthRaw);
+            const safeParsedWidth = Number.isFinite(parsedWidth) ? parsedWidth : 0;
+            const isAutoApplied = (!isManualWidth && autoWidthRaw !== null && widthRaw !== '');
+            const widthPct = isAutoApplied ? autoWidthRaw : safeParsedWidth;
+
+            // 1. 단기 반등 타점
+            if (lowestPrice > 0) {
+                const basePrice = widthPct > 0 ? adjustPrice(lowestPrice * (1 + (widthPct / 100)), false) : 0;
+                const price4p = adjustPrice(lowestPrice * 1.04, true);
+                const price5p = adjustPrice(lowestPrice * 1.05, true);
+                const price6p = adjustPrice(lowestPrice * 1.06, true);
+                const price7p = adjustPrice(lowestPrice * 1.07, true);
+
+                document.getElementById('out-base').innerText = basePrice > 0 ? formatNumber(basePrice) + '원' : '0원';
+                document.getElementById('out-4p').innerText = formatNumber(price4p) + '원';
+                document.getElementById('out-5p').innerText = formatNumber(price5p) + '원';
+                document.getElementById('out-6p').innerText = formatNumber(price6p) + '원';
+                document.getElementById('out-7p').innerText = formatNumber(price7p) + '원';
+            } else {
+                document.getElementById('out-base').innerText = '0원';
+                document.getElementById('out-4p').innerText = '0원';
+                document.getElementById('out-5p').innerText = '0원';
+                document.getElementById('out-6p').innerText = '0원';
+                document.getElementById('out-7p').innerText = '0원';
+            }
+
+            // 2-1. 삼시확 매도 타점 (매도: false)
+            if (highPrice > 0 && lowestPrice > 0 && highPrice > lowestPrice) {
+                const dropRange = highPrice - lowestPrice;
+                const price25p = adjustPrice(lowestPrice + (dropRange * 0.25), false);
+                const price33p = adjustPrice(lowestPrice + (dropRange * 0.33), false);
+                const price50p = adjustPrice(lowestPrice + (dropRange * 0.50), false);
+                const price66p = adjustPrice(lowestPrice + (dropRange * 0.66), false);
+
+                document.getElementById('out-25p').innerText = formatNumber(price25p) + '원';
+                document.getElementById('out-33p').innerText = formatNumber(price33p) + '원';
+                document.getElementById('out-50p').innerText = formatNumber(price50p) + '원';
+                document.getElementById('out-66p').innerText = formatNumber(price66p) + '원';
+            } else {
+                document.getElementById('out-25p').innerText = '0원';
+                document.getElementById('out-33p').innerText = '0원';
+                document.getElementById('out-50p').innerText = '0원';
+                document.getElementById('out-66p').innerText = '0원';
+            }
+
+            // 2-2. 돌파고점 (최저점 무관: 고점 × (1 + 기본폭/100), 인근 아래 호가 보정)
+            const breakoutValEl = document.getElementById('out-breakout');
+            const breakoutSubEl = document.getElementById('out-breakout-sub');
+            const widthModeText = isAutoApplied ? '자동' : '수동';
+
+            if (highPrice > 0 && widthPct > 0) {
+                const breakoutPrice = adjustPrice(highPrice * (1 + (widthPct / 100)), false);
+                breakoutValEl.innerText = formatNumber(breakoutPrice) + '원';
+                breakoutSubEl.innerText = `+${parseFloat(widthPct.toFixed(2))}% (${widthModeText})`;
+            } else {
+                breakoutValEl.innerText = '0원';
+                if (widthPct > 0) {
+                    breakoutSubEl.innerText = `+${parseFloat(widthPct.toFixed(2))}% (${widthModeText}) · 고점 대기`;
+                } else {
+                    breakoutSubEl.innerText = '고점·기본폭 입력 대기';
+                }
+            }
+
+            // 3. F존 매수 타점 (기준고가 대비 B1~M5, 매수: true) + B3(-2%)/M4(-2%)/M5(-3%) 손절가 (매도: false)
+            if (fzoneHigh > 0) {
+                const b1 = adjustPrice(fzoneHigh * 0.92, true);
+                const b2 = adjustPrice(fzoneHigh * 0.90, true);
+                const b3 = adjustPrice(fzoneHigh * 0.88, true);
+                const m4 = adjustPrice(fzoneHigh * 0.85, true);
+                const m5 = adjustPrice(fzoneHigh * 0.80, true);
+
+                const b3Stop = adjustPrice(b3 * 0.98, false);
+                const m4Stop = adjustPrice(m4 * 0.98, false);
+                const m5Stop = adjustPrice(m5 * 0.97, false);
+
+                document.getElementById('out-f-b1').innerText = formatNumber(b1) + '원';
+                document.getElementById('out-f-b2').innerText = formatNumber(b2) + '원';
+                document.getElementById('out-f-b3').innerText = formatNumber(b3) + '원';
+                document.getElementById('out-f-m4').innerText = formatNumber(m4) + '원';
+                document.getElementById('out-f-m5').innerText = formatNumber(m5) + '원';
+
+                setStopBox('out-f-b3-stop', b3Stop);
+                setStopBox('out-f-m4-stop', m4Stop);
+                setStopBox('out-f-m5-stop', m5Stop);
+            } else {
+                document.getElementById('out-f-b1').innerText = '0원';
+                document.getElementById('out-f-b2').innerText = '0원';
+                document.getElementById('out-f-b3').innerText = '0원';
+                document.getElementById('out-f-m4').innerText = '0원';
+                document.getElementById('out-f-m5').innerText = '0원';
+
+                setStopBox('out-f-b3-stop', 0);
+                setStopBox('out-f-m4-stop', 0);
+                setStopBox('out-f-m5-stop', 0);
+            }
+
+            // 4. 고점~저점 사이 매수 타점 (낙폭 대비 지정 비율, 매수: true)
+            //    기본폭(기준폭) 10% 이상일 때 중간 타점(45/55/65/75%) 점선 박스 추가 출력
+            const hlOutputsEl = document.getElementById('hl-outputs');
+            const hasValidHL = highPrice > 0 && lowPrice > 0 && highPrice > lowPrice;
+            const showMidTargets = hasValidHL && Number(widthPct.toFixed(2)) >= 10;
+
+            if (hlOutputsEl) {
+                hlOutputsEl.classList.toggle('show-mid-targets', showMidTargets);
+            }
+
+            if (hasValidHL) {
+                const hlRange = highPrice - lowPrice;
+                const p38 = adjustPrice(highPrice - (hlRange * 0.382), true);
+                const p45 = adjustPrice(highPrice - (hlRange * 0.45), true);
+                const p50 = adjustPrice(highPrice - (hlRange * 0.50), true);
+                const p55 = adjustPrice(highPrice - (hlRange * 0.55), true);
+                const p60 = adjustPrice(highPrice - (hlRange * 0.60), true);
+                const p65 = adjustPrice(highPrice - (hlRange * 0.65), true);
+                const p70 = adjustPrice(highPrice - (hlRange * 0.70), true);
+                const p75 = adjustPrice(highPrice - (hlRange * 0.75), true);
+                const p80 = adjustPrice(highPrice - (hlRange * 0.80), true);
+
+                document.getElementById('out-hl-38').innerText = formatNumber(p38) + '원';
+                document.getElementById('out-hl-45').innerText = formatNumber(p45) + '원';
+                document.getElementById('out-hl-50').innerText = formatNumber(p50) + '원';
+                document.getElementById('out-hl-55').innerText = formatNumber(p55) + '원';
+                document.getElementById('out-hl-60').innerText = formatNumber(p60) + '원';
+                document.getElementById('out-hl-65').innerText = formatNumber(p65) + '원';
+                document.getElementById('out-hl-70').innerText = formatNumber(p70) + '원';
+                document.getElementById('out-hl-75').innerText = formatNumber(p75) + '원';
+                document.getElementById('out-hl-80').innerText = formatNumber(p80) + '원';
+            } else {
+                document.getElementById('out-hl-38').innerText = '0원';
+                document.getElementById('out-hl-45').innerText = '0원';
+                document.getElementById('out-hl-50').innerText = '0원';
+                document.getElementById('out-hl-55').innerText = '0원';
+                document.getElementById('out-hl-60').innerText = '0원';
+                document.getElementById('out-hl-65').innerText = '0원';
+                document.getElementById('out-hl-70').innerText = '0원';
+                document.getElementById('out-hl-75').innerText = '0원';
+                document.getElementById('out-hl-80').innerText = '0원';
+            }
+
+            // 최저점 가격 변경 시 분할매수 패널의 최저점 손익률 실시간 갱신
+            updateLowestPnl();
+        }
+
+        // =========================================================================
+        // [Module 4] 타점·손절가 원클릭 클립보드 복사 (오프라인 file:// 및 모바일 폴백 포함)
+        // =========================================================================
+
+        function fallbackCopyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            textarea.setSelectionRange(0, text.length);
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(textarea);
+            return ok;
+        }
+
+        function copyTextToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text)
+                    .then(() => true)
+                    .catch(() => fallbackCopyText(text));
+            }
+            return Promise.resolve(fallbackCopyText(text));
+        }
+
+        function triggerCopyFeedback(box, mode = 'main', stopEl = null) {
+            if (!box) return;
+            if (box._copyTimer) {
+                clearTimeout(box._copyTimer);
+            }
+            box.classList.remove('copied', 'copied-stop');
+            const innerStop = box.querySelector('.out-box-stop');
+            if (innerStop) innerStop.classList.remove('copied');
+
+            if (mode === 'stop') {
+                box.classList.add('copied-stop');
+                if (stopEl) stopEl.classList.add('copied');
+            } else {
+                box.classList.add('copied');
+            }
+
+            box._copyTimer = setTimeout(() => {
+                box.classList.remove('copied', 'copied-stop');
+                if (innerStop) innerStop.classList.remove('copied');
+                box._copyTimer = null;
+            }, 900);
+        }
+
+        function initOutBoxCopy() {
+            document.querySelectorAll('.calc-outputs .out-box').forEach(box => {
+                box.setAttribute('title', '클릭하여 가격 숫자 복사');
+                box.addEventListener('click', () => {
+                    const valEl = box.querySelector('.out-box-val');
+                    if (!valEl) return;
+                    const numericVal = unformatNumber(valEl.innerText);
+                    if (!numericVal || numericVal <= 0) return;
+                    const plainDigits = String(Math.round(numericVal));
+                    copyTextToClipboard(plainDigits).then(ok => {
+                        if (ok) triggerCopyFeedback(box, 'main');
+                    });
+                });
+            });
+
+            document.querySelectorAll('.calc-outputs .out-box-stop').forEach(stopEl => {
+                stopEl.setAttribute('title', '클릭하여 손절가 숫자 복사');
+                stopEl.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    const numericVal = unformatNumber(stopEl.dataset.price || stopEl.innerText);
+                    if (!numericVal || numericVal <= 0) return;
+                    const plainDigits = String(Math.round(numericVal));
+                    const parentBox = stopEl.closest('.out-box');
+                    copyTextToClipboard(plainDigits).then(ok => {
+                        if (ok) triggerCopyFeedback(parentBox, 'stop', stopEl);
+                    });
+                });
+            });
+        }
+
+        // 시스템 초기화
+        window.onload = () => {
+            initLowestPnlAmtOption();
+            addBuyRow();
+            initOutBoxCopy();
+        };
+    </script>
+</body>
+</html>
